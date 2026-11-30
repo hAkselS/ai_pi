@@ -53,9 +53,11 @@ sys.path.append(project_root)
 LOGS_DIR = project_root + "/analyst_logs"           # Directory where daily CSVs will be saved
 SAMPLING_RATE = 3                                   # Pick 1 in every N files (e.g., 3)
 CONFIG_PATH = "config/config.yaml"
-DATABASE_PATH = project_root + "/file_track.db"
+DB_DIR = os.path.join(project_root, "database")
+DATABASE_PATH = os.path.join(DB_DIR, "file_tracker.db")
 
 # --- Regex Patterns for Database ---
+# Find all the files of the form [/WISPR_260930_123456.dat] and all [/260929/] folders
 FILE_RE = re.compile(r"^WISPR_(\d{6})_(\d{6})\.dat$")
 FOLDER_RE = re.compile(r"^\d{6}$")
 
@@ -276,6 +278,7 @@ def show_db(db_path=DATABASE_PATH, start=0, end=None, only_selected=False, only_
 
 
 def main():
+    os.makedirs(DB_DIR, exist_ok=True)
     conn = sqlite3.connect(DATABASE_PATH)
     try:
         init_db(conn)
