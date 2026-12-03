@@ -73,6 +73,7 @@ except (FileNotFoundError, PermissionError):
 LOCAL_AUDIO_PATH = config.get("SSD_DIR", '2024_descent') # TODO: make this pi relevant
 SAMPLE_EVERY_X_FILES = config.get("SAMPLE_EVERY_X_FILES", 4) # Sample every Xth file
 NUMBER_OF_SAMPLES = config.get("FKW_SAMPLES", 30) # Sample X total files
+OLDEST_SAMPLE_IN_DAYS = config.get("OLDEST_SAMPLE_IN_DAYS", 3) # Don't sample files older than X days # TODO: not implemented yet
 # ==============================================================================
 
 # ============= Helper Functions ==============
@@ -276,6 +277,7 @@ def show_db(db_path=DATABASE_PATH, start=0, end=None, only_selected=False, only_
     finally:
         conn.close()
 
+# ------------------------------------------------------------------------------
 
 def main():
     os.makedirs(DB_DIR, exist_ok=True)
@@ -289,32 +291,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-# # ============== Menu Stuff ++++++++++++++++
-      
-# # TODO: create make menu 
-# # Make menu should look at the most recent completed=False file and
-# # Add all the files selected for sampling (along with their fully qualified paths)
-# # to the menu
-# # The menu function should look for a max number of files to add to the menu.
-# # The menu function should start at the most recent file and work backwards through days
-# # until it has added enough files to the menu
-# def create_menu(LOGS_DIR=LOGS_DIR, NUMBER_OF_SAMPLES=NUMBER_OF_SAMPLES):
-#     '''
-#     Creat a file menu for the transform and inference script to ingest. 
-#     '''
-#     with open(DATE_TRACK_CSV, mode='r', encoding='utf-8', newline='') as observed_dates_csv:
-#         reader = csv.DictReader(observed_dates_csv)
-#         fieldnames = reader.fieldnames
-#         rows = list(reader)
-
-#     if not rows:
-#         print(f"tf: WARNING: no rows in {DATE_TRACK_CSV}")
-#         return 
-
-#     ### TODO: Add number of samples worth of files into a date_time_menu.csv
-#     # Make sure that the files include fully qualified paths, check the paths before putting in. 
-#     # No need to mark anything here
-#     # Name the menu "dive_start_time_menu"
-#     # Ensure to include the date range into the menu somewhere
