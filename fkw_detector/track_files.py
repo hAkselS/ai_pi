@@ -48,19 +48,21 @@ from datetime import datetime, timezone
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.append(project_root)
 
-# ==============================================================================
+
+# ==================================================================================
 # --- Configuration Defaults ---
 LOGS_DIR = project_root + "/analyst_logs"           # Directory where daily CSVs will be saved
 SAMPLING_RATE = 3                                   # Pick 1 in every N files (e.g., 3)
 CONFIG_PATH = "config/config.yaml"
-DB_DIR = os.path.join(project_root, "database")
-DATABASE_PATH = os.path.join(DB_DIR, "file_tracker.db")
 
-# --- Regex Patterns for Database ---
+
+# ------------------- Regex Patterns for Database ----------------------------------
 # Find all the files of the form [/WISPR_260930_123456.dat] and all [/260929/] folders
 FILE_RE = re.compile(r"^WISPR_(\d{6})_(\d{6})\.dat$")
 FOLDER_RE = re.compile(r"^\d{6}$")
 
+
+# ----------------------------------------------------------------------------------
 # --- YAML Configuration Defaults ---
 try:
     with open(CONFIG_PATH, "r") as config_file:
@@ -69,12 +71,22 @@ except (FileNotFoundError, PermissionError):
     print("ERROR: sch: YAML failed to open for initial configs")
     config = {}  # File couldn't be opened, fall back to empty dict
 
+
 # # .get() keeps the system running even if theres trouble in yaml town
 LOCAL_AUDIO_PATH = config.get("SSD_DIR", '2024_descent') # TODO: make this pi relevant
 SAMPLE_EVERY_X_FILES = config.get("SAMPLE_EVERY_X_FILES", 4) # Sample every Xth file
 NUMBER_OF_SAMPLES = config.get("FKW_SAMPLES", 30) # Sample X total files
 OLDEST_SAMPLE_IN_DAYS = config.get("OLDEST_SAMPLE_IN_DAYS", 3) # Don't sample files older than X days # TODO: not implemented yet
-# ==============================================================================
+
+
+# Database
+data_base_directory = config.get("DATABASE_DIR", "database")
+data_base_file = config.get("DATABASE_FILE", "file_tracker.db")
+DB_DIR = os.path.join(project_root, data_base_directory)
+DATABASE_PATH = os.path.join(DB_DIR, data_base_file)
+# ==================================================================================
+
+
 
 # ============= Helper Functions ==============
 def list_date_dirs(audio_root):
@@ -102,7 +114,7 @@ def list_audio_files(date_dir_path, date_dir=None):
         files.append(name)
     return sorted(files)
 
-# ============================ Database Functions ==============================
+# ============================== Database Functions ================================
 
 def init_db(conn):
     conn.execute("PRAGMA journal_mode=WAL")
@@ -126,6 +138,7 @@ def init_db(conn):
         INSERT OR IGNORE INTO meta (key, value) VALUES ('sample_counter', 0);
     """)
     conn.commit()
+
 
 def find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_every_n=SAMPLE_EVERY_X_FILES):
     """Scan every date folder, insert files not yet in the DB, flag every Nth for sampling."""
@@ -203,8 +216,9 @@ def find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_ev
     finally:
         conn.close()
 
+
    
-# ------------------------------ Debugging / Testing ------------------------------
+# ------------------------------ Debugging / Testing -------------------------------
 def show_db(db_path=DATABASE_PATH, start=0, end=None, only_selected=False, only_pending=False):
     """DEBUG ONLY: print a summary of the DB and a slice of the files table.
 
@@ -277,7 +291,9 @@ def show_db(db_path=DATABASE_PATH, start=0, end=None, only_selected=False, only_
     finally:
         conn.close()
 
-# ------------------------------------------------------------------------------
+# ==================================================================================
+
+
 
 def main():
     os.makedirs(DB_DIR, exist_ok=True)

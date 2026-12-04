@@ -27,6 +27,8 @@ ID:     sch
 Usage:  <python3 pi_logger/serial_command_handler.py>
 '''
 
+# TODO: Update this to avoid subprocess calls.
+
 import subprocess
 import time
 import sys

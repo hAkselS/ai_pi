@@ -1,21 +1,25 @@
 '''
-File:   system_control/transform_and_inference.py
+File:   fkw_detector/transform_and_inference.py
 
 Spec:   Repeatedly transform and inference selected wave files.
-        This script uses the SQLite `files` table to know which files to process.
+        This script uses the SQLite file_tracker database to know which files to process.
         For each file it sets attempted_sampling = 1 before any work starts, and
-        sample_success = 1 once the file has been converted, turned into
-        spectrograms and run through inference. Each update is committed
+        sample_success = 1 once the file has been converted to wave, turned into a
+        spectrogram and inferenced. Each update is committed
         immediately so progress survives a crash.
+
+I/O:    This file reads and writes to the SQLite database. 
 
 ID:     ti
 
-Usage:  python3 system_control/transform_and_inference.py
+Usage:  python3 fkw_detector/transform_and_inference.py
+        Or, import this file and call main() from another script.
 '''
 
 import sys
 import os
 import sqlite3
+import yaml
 
 # Add project root to sys.path so audio_transform can be imported
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -28,9 +32,39 @@ import fkw_detector.packetize_results as packetize_results
 
 # ==============================================================================
 # --- Configuration Defaults ---
-wave_output_dir = project_root + '/data_products/wave_outputs'
-spectro_output_dir = project_root + '/data_products/spectro_outputs'
-inference_output_dir = project_root + '/data_products/inference_outputs'
+WAVE_OUTPUT_DIR = project_root + '/data_products/wave_outputs'
+SPECTRO_OUTPUT_DIR = project_root + '/data_products/spectro_outputs'
+INFERENCE_OUTPUT_DIR = project_root + '/data_products/inference_outputs'
+CONFIG_PATH = os.path.join(project_root, "config/config.yaml") 
+
+
+# --- YAML Configuration Defaults ---
+# TODO: verify this on the Pi
+try:
+    with open(CONFIG_PATH, "r") as config_file:
+        config = yaml.safe_load(config_file) or {}
+except (FileNotFoundError, PermissionError):
+    print("ERROR: sch: YAML failed to open for initial configs")
+    config = {}  # File couldn't be opened, fall back to empty dict
+
+
+# # .get() keeps the system running even if theres trouble in yaml town
+LOCAL_AUDIO_PATH = config.get("SSD_DIR", '2024_descent') # TODO: make this pi relevant (Must be explicit!) 
+SAMPLE_EVERY_X_FILES = config.get("SAMPLE_EVERY_X_FILES", 4) # Sample every Xth file
+NUMBER_OF_SAMPLES = config.get("FKW_SAMPLES", 30) # Sample X total files
+OLDEST_SAMPLE_IN_DAYS = config.get("OLDEST_SAMPLE_IN_DAYS", 3) # Don't sample files older than X days # TODO: not implemented yet
+
+
+# Database
+data_base_directory = config.get("DATABASE_DIR", "database")
+data_base_file = config.get("DATABASE_FILE", "file_tracker.db")
+DB_DIR = os.path.join(project_root, data_base_directory)
+DATABASE_PATH = os.path.join(DB_DIR, data_base_file)
+
+
+# Model
+model_path = config.get("MODEL_PATH", "models/fkw_whistle_classifier_2.py")
+MODEL_PATH = os.path.join(project_root, model_path)
 # ==============================================================================
 
 
@@ -42,7 +76,7 @@ def process_audio_and_inference(db_path, audio_root, model_path, confidence_thre
     audio_root: directory that file_name_and_path is relative to (e.g. LOCAL_AUDIO_PATH)
     run_name:   label used to name the detections CSV (replaces the old input CSV's file name)
     """
-    detections_csv = f'{inference_output_dir}/{run_name}_detections.csv'
+    detections_csv = f'{INFERENCE_OUTPUT_DIR}/{run_name}_detections.csv'
 
     spectrograms_processed = 0
     files_succeeded = 0
@@ -74,14 +108,14 @@ def process_audio_and_inference(db_path, audio_root, model_path, confidence_thre
             file_path = os.path.join(audio_root, rel_path)
 
             # Convert dat to wav
-            dat_status, dat_message, dat_out_path = dat_to_wav.convert_dat_to_wav(file_path, wave_output_dir)
+            dat_status, dat_message, dat_out_path = dat_to_wav.convert_dat_to_wav(file_path, WAVE_OUTPUT_DIR)
             if not dat_status:
                 print(f'ti: dat to wav failed for {rel_path}: {dat_message}\n')
                 files_failed += 1
                 continue
 
             # Convert wave to spectrogram
-            spectro_status, spectro_message, spectro_files_list = audio_to_spectro.process_audio_to_spectrograms(dat_out_path, spectro_output_dir)
+            spectro_status, spectro_message, spectro_files_list = audio_to_spectro.process_audio_to_spectrograms(dat_out_path, SPECTRO_OUTPUT_DIR)
             if not spectro_status:
                 print(f'ti: wav to spectrogram failed for {rel_path}: {spectro_message}\n')
                 files_failed += 1
@@ -122,11 +156,14 @@ def process_audio_and_inference(db_path, audio_root, model_path, confidence_thre
 
 def main():
 
-    print(f"ti: PLEASE DO NOT RUN THIS SCRIPT BY ITSELF, RUN <python3 sys_control/main.py> INSTEAD, EXITING...")
-    sys.exit(1)
-    # TODO: Left off here. Update this script to use the config.yaml file and remove hardcoded paths. 
-    # Figure out how to replace sys control. 
-    # Plan on running this script from here (main)
+    process_audio_and_inference(
+        db_path=DATABASE_PATH,
+        audio_root=LOCAL_AUDIO_PATH,
+        model_path=MODEL_PATH,
+        confidence_threshold=0.25,
+        run_name='test_run'
+    )
+
 
 if __name__ == "__main__":
     main()
