@@ -13,4 +13,4 @@ OLDEST_SAMPLE_IN_DAYS: 3
 DATABASE_DIR: database
 DATABASE_FILE: file_tracker.db
 MODEL_PATH: models/fkw_whistle_classifier_2.0.pt
-MISSION_MODE: True 
+MISSION_MODE: True
