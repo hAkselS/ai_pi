@@ -14,17 +14,16 @@ thus, acoustic data cannot be transmitted back to shore.
 
 The PIFSC Uncrewed Marine Systems team has integrated a Rpasberry Pi 5
 onto the Seaglider to provide a method of realtime analysis onboard the Seaglider.
-The Raspberry Pi, running ai_pi, aims provide immediate insight into False Killer Whale
-present / absence, provide a method for data backup, and increase the available data
+The Raspberry Pi, running ai_pi, aims to provide immediate insight into False Killer Whale
+present / absence, present a method for in flight data backup, and increase the available data
 storage by up to 3X!
 
 Ai Pi uses linux's highly reliable and robust rsync to bring 
 valuable acoustic data from the WISPR's (the main acoustic recording device)
-unreliable microSD cards to the Pi's solid M.2 memory bank.
-The Pi leverages a YOLO 11n model to analyze a collection of
+microSD cards to the Pi's robust M.2 memory bank.
+Ai_pi leverages YOLO 11 to analyze subsets of
 audio data in the field to provide scientists with real-time insights
-that would not be conventionally acheivable without transmitting inconceivable
-amounts of audio data back to land.
+that would not be conventionally acheivable.
 
 ## Performance Metrics 
 #### Hardware Performance Metrics

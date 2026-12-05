@@ -30,6 +30,7 @@ Spec:   This script manages a SQLite database of all files seen by ai_pi reposit
 I/O:    This program looks at the from the WISPR data stored on the Raspberry Pi's
         massive m.2 memory chip and creates a mission directive (menu) for 
         transform and inference. 
+        Needs: 
 
 ID:     tf 
 
