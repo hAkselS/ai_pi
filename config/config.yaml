@@ -1,4 +1,4 @@
-WISPR3_DATA_DIR: ~/FKW_detector/2024_descent
+WISPR3_DATA_DIR: FKW_detector/2024_descent
 SSD_DIR: 2024_descent
 DIVE_CLIMB: a
 DATE_TIME: '2026-08-19 20:59:20'
@@ -9,3 +9,8 @@ DELIMITER: ','
 PROMPT: P>
 SAMPLE_EVERY_X_FILES: 5
 NUMBER_OF_SAMPLES: 100
+OLDEST_SAMPLE_IN_DAYS: 3 
+DATABASE_DIR: database
+DATABASE_FILE: file_tracker.db
+MODEL_PATH: models/fkw_whistle_classifier_2.0.pt
+MISSION_MODE: True

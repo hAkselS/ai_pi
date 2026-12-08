@@ -1,6 +1,7 @@
-venv
-
-October_2026_ESD_FKW_Results
-
-2024_descent
-analyst_logs
+2024_descent/
+analyst_logs/
+venv/
+database/
+October_2026_ESD_FKW_Results/
+*__pycache__/
+data_products/
