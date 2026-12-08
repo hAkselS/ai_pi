@@ -56,7 +56,7 @@ try:
     with open(CONFIG_PATH, "r") as config_file:
         config = yaml.safe_load(config_file) or {}
 except (FileNotFoundError, PermissionError):
-    print("ERROR: sch: YAML failed to open for initial configs")
+    print("ERROR: tf: YAML failed to open for initial configs")
     config = {}  # File couldn't be opened, fall back to empty dict
 
 
@@ -166,15 +166,15 @@ def find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_ev
 
         # --- Summary warnings (one line each) ---
         if out_of_order:
-            print(f"WARNING: {len(out_of_order)} new file(s) sort before already-indexed files "
+            print(f"WARNING: tf: {len(out_of_order)} new file(s) sort before already-indexed files "
                   f"(out-of-order arrival, e.g. {min(out_of_order)}); "
                   f"sampling selection may be uneven.")
         if skipped:
-            print(f"WARNING: skipped {skipped} file(s) with malformed names, invalid timestamps, "
+            print(f"WARNING: tf: skipped {skipped} file(s) with malformed names, invalid timestamps, "
                   f"or a date that doesn't match their folder.")
 
         if not new_files:
-            print("No new files to index.")
+            print("tf: No new files to index.")
             return
 
         now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
@@ -196,7 +196,7 @@ def find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_ev
             conn.execute("UPDATE meta SET value=? WHERE key='sample_counter'", (counter,))
 
         n_selected = sum(r[3] for r in rows)
-        print(f"Indexed {len(rows)} new files ({n_selected} selected for sampling).")
+        print(f"tf: Indexed {len(rows)} new files ({n_selected} selected for sampling).")
     finally:
         conn.close()
 
@@ -229,13 +229,13 @@ def show_db(db_path=DATABASE_PATH, start=0, end=None, only_selected=False, only_
                 "SELECT value FROM meta WHERE key='sample_counter'"
             ).fetchone()
         except sqlite3.OperationalError as e:
-            print(f"DEBUG: could not read database ({e}). Has init_db run?")
+            print(f"DEBUG: tf: could not read database ({e}). Has init_db run?")
             return
 
         print(f"=== {db_path} ===")
-        print(f"total files: {total} | selected: {selected} | "
-              f"attempted: {attempted} | succeeded: {succeeded} | "
-              f"sample_counter: {counter[0] if counter else 'n/a'}")
+        print(f"tf: total files: {total} | selected: {selected} | "
+              f"tf:attempted: {attempted} | succeeded: {succeeded} | "
+              f"tf: sample_counter: {counter[0] if counter else 'n/a'}")
 
         where = []
         if only_selected:
@@ -253,7 +253,7 @@ def show_db(db_path=DATABASE_PATH, start=0, end=None, only_selected=False, only_
         limit = max(stop - start, 0)
 
         if limit == 0:
-            print(f"(no rows in range; {n_rows} row(s) match the filter)")
+            print(f"tf: (no rows in range; {n_rows} row(s) match the filter)")
             return
 
         df = pd.read_sql_query(
@@ -267,11 +267,11 @@ def show_db(db_path=DATABASE_PATH, start=0, end=None, only_selected=False, only_
         )
         df.index = range(start, start + len(df))  # show real row numbers
 
-        print(f"showing rows {start}..{start + len(df) - 1} of {n_rows}")
+        print(f"tf: showing rows {start}..{start + len(df) - 1} of {n_rows}")
         with pd.option_context("display.max_rows", None,
                                "display.max_columns", None,
                                "display.width", 200):
-            print(df.to_string())
+            print(f"tf: {df.to_string()}")
     finally:
         conn.close()
 
