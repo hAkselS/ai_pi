@@ -64,8 +64,6 @@ except (FileNotFoundError, PermissionError):
 LOCAL_AUDIO_PATH = config.get("SSD_DIR", '2024_descent') # TODO: make this pi relevant
 SAMPLE_EVERY_X_FILES = config.get("SAMPLE_EVERY_X_FILES", 4) # Sample every Xth file
 NUMBER_OF_SAMPLES = config.get("FKW_SAMPLES", 30) # Sample X total files
-OLDEST_SAMPLE_IN_DAYS = config.get("OLDEST_SAMPLE_IN_DAYS", 3) # Don't sample files older than X days # TODO: not implemented yet
-
 
 # Database
 data_base_directory = config.get("DATABASE_DIR", "database")
