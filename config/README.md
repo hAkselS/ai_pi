@@ -12,7 +12,7 @@ SSD_DIR: 2024_descent
 SERIAL_PORT: /dev/ttys001
 WISPR3_DATA_DIR: FKW_detector/2024_descent
 
-#### These directories should not need to change... ever 
+#### These directories don't often change
 DATABASE_DIR: database
 DATABASE_FILE: file_tracker.db
 MODEL_PATH: models/fkw_whistle_classifier_2.0.pt

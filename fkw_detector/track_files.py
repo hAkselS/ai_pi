@@ -3,7 +3,8 @@ File:   track_files.py
 
 Spec:   This script manages a SQLite database of all files seen by ai_pi repository.
         This script should run after copy_to_pi.py has completed execution.
-        The database created by this script is...
+        The database created by this script is in database/file_tracker.db and 
+        is used by transform_and_inference.py to determine which files need to be processed next.
 
         Files on the WISPR are organized as follows:
         /260929/
@@ -11,26 +12,12 @@ Spec:   This script manages a SQLite database of all files seen by ai_pi reposit
             /WISPR_260929_223456.dat
         /260930/
             /WISPR_260930_123456.dat
-            /WISPR_260930_223456.dat
-
-   
-        With a complete database of all the stored files, this script creates a 
-        CSV 'menu' which serves as a do-this-now mission directive
-        which is used by transform_and_inference to understand what files need
-        to be analyzed next.
-
-        # TODO: check for truth
-        # Note: This script looks at the most recent date directory
-        # and compares it to the most recent date directory stored in
-        # analyst_logs/observed_dates.csv. This means that if new
-        # dates appear that are BEFORE the most latest date, this
-        # script will ignore them and assume all dates are processed. 
+            /WISPR_260930_223456.dat 
        
 
-I/O:    This program looks at the from the WISPR data stored on the Raspberry Pi's
-        massive m.2 memory chip and creates a mission directive (menu) for 
-        transform and inference. 
-        Needs: 
+I/O:    This program updates the database, file_tracker.db, with new files found in the 
+        local audio directory. This script flags every Nth file for sampling. The flags 
+        are check by transform_and_inference.py.
 
 ID:     tf 
 
@@ -154,10 +141,8 @@ def find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_ev
         out_of_order = []    # rel_paths that sort before already-indexed files
         skipped = 0
 
-        date_dirs = sorted(
-            d for d in os.listdir(audio_root)
-            if FOLDER_RE.match(d) and os.path.isdir(os.path.join(audio_root, d))
-        )
+        date_dirs = list_date_dirs(audio_root)
+        
         for date_dir in date_dirs:
             date_dir_path = os.path.join(audio_root, date_dir)
             for file_name in list_audio_files(date_dir_path):
