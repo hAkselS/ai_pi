@@ -54,7 +54,7 @@ except (FileNotFoundError, PermissionError):
 LOCAL_AUDIO_PATH = config.get("SSD_DIR", '2024_descent') # TODO: make this pi relevant (Must be explicit!) 
 DATE_TIME = config.get("DATE_TIME") # Date time of the start of the dive set by serial command handler. 
 SAMPLE_EVERY_X_FILES = config.get("SAMPLE_EVERY_X_FILES", 4) # Sample every Xth file
-NUMBER_OF_SAMPLES = config.get("FKW_SAMPLES", 30) # Sample X total files
+NUMBER_OF_SAMPLES = config.get("NUMBER_OF_SAMPLES", 30) # Sample X total files
 OLDEST_SAMPLE_IN_DAYS = config.get("OLDEST_SAMPLE_IN_DAYS", 3) # Don't sample files older than X days # TODO: not implemented yet
 MISSION_MODE = config.get("MISSION_MODE", "True") # True means apply the oldest sample in days filter, otherwise sample all
 
@@ -108,9 +108,16 @@ def filter_to_window(rel_paths, date_time, window_in_days):
     print(f'ti: {len(selected)} of {len(rel_paths)} pending files are in the date window')
     return selected
 
+def to_wispr_format_string(date_time):
+    """'2024-09-30 23:59:59' -> '240930_235959'"""
+    parsed = datetime.strptime(str(date_time), '%Y-%m-%d %H:%M:%S')
+    return parsed.strftime('%y%m%d_%H%M%S')
+
+# ==============================================================================
+# --- Process Audio and Inference Results ---
 def process_audio_and_inference(db_path, audio_root, model_path, 
                                 confidence_threshold, mission_mode, 
-                                date_time, oldest_sample_in_days, run_name):
+                                date_time, oldest_sample_in_days, number_of_samples, run_name):
     """
     Process every file that is selected for sampling and has not been attempted yet.
 
@@ -135,19 +142,31 @@ def process_audio_and_inference(db_path, audio_root, model_path,
             row[0] for row in conn.execute(
                 'SELECT file_name_and_path FROM files '
                 'WHERE select_for_sampling = 1 AND attempted_sampling = 0 '
-                'ORDER BY file_name_and_path'
+                'ORDER BY file_name_and_path DESC'
             ).fetchall()
         ]
+
+        # --- Only sample files within X days of the current date time (param stored in config.yaml) ---
         if mission_mode:
-            # Debug
-            # print(f"tf: rel_paths type: {type(rel_paths)}")
-            # print(f'tf: date time = {date_time}, type date time = {type(date_time)}')
-            # print(f'tf: oldest sample in days = {oldest_sample_in_days},  oldest sample in days type = {type(oldest_sample_in_days)}')
+            print(f'ti: mission mode: ON')
             try:
                 rel_paths = filter_to_window(rel_paths, date_time, oldest_sample_in_days)
             except ValueError as e:
                 return False, f'Mission mode config error: {e}'
-            
+
+        # --- Only sample X number of files (param stored in config.yaml) ---
+        if type(number_of_samples) is not int or number_of_samples < 1:
+            return False, f'FKW_SAMPLES must be a whole number >= 1, got {number_of_samples!r}'
+        rel_paths = rel_paths[0:number_of_samples]
+
+        ### DEBUG 
+        print(f'ti: Number of samples after filtering = {len(rel_paths)}')
+
+        # --- Start sampling and updating the database --- 
+        print(f'\n+++++++++++++++++++++++++++')
+        print(f'ti: Starting to sample [{len(rel_paths)}] dat files')
+        print(f'ti: Max number of samples = [{number_of_samples}], oldest sample is [{oldest_sample_in_days}] days old, mission mode is [{mission_mode}]')
+        print(f'+++++++++++++++++++++++++++\n')
         for rel_path in rel_paths:
             # Mark as attempted first, so a file that crashes the script is not retried forever
             conn.execute(
@@ -195,20 +214,22 @@ def process_audio_and_inference(db_path, audio_root, model_path,
             print(f'ti: processed {rel_path}\n')
     finally:
         conn.close()
-    print(f'\nti: Successfully analyzed {files_succeeded} out of {files_succeeded + files_failed} dat files '
+    print(f'\n+++++++++++++++++++++++++++')
+    print(f'ti: Successfully analyzed {files_succeeded} out of {files_succeeded + files_failed} dat files '
           f'({files_failed} failed)')
-    # print(f'\nti: analyzed {spectrograms_processed} spectrograms '
-    #       f'({files_succeeded} files succeeded, {files_failed} failed)')
+    print(f'+++++++++++++++++++++++++++\n')
 
     print(f'pr: {packetize_message}')
 
     # TODO: make this message more meaningful
-    return True, f'Processed {spectrograms_processed} spectrograms'
+    return True, f'ti: Successfully analyzed {files_succeeded} out of {files_succeeded + files_failed} dat files '
 
 
 def main():
 
-    process_audio_and_inference(
+    RUN_NAME = to_wispr_format_string(DATE_TIME)
+
+    status, message = process_audio_and_inference(
         db_path=DATABASE_PATH,
         audio_root=LOCAL_AUDIO_PATH,
         model_path=MODEL_PATH,
@@ -216,9 +237,11 @@ def main():
         mission_mode=MISSION_MODE,
         date_time=DATE_TIME,
         oldest_sample_in_days=OLDEST_SAMPLE_IN_DAYS,
-        run_name=DATE_TIME
+        number_of_samples=NUMBER_OF_SAMPLES,
+        run_name=RUN_NAME
     )
 
+    # print(f'ti: {message}')
 
 if __name__ == "__main__":
     main()

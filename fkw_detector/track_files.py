@@ -63,7 +63,6 @@ except (FileNotFoundError, PermissionError):
 # # .get() keeps the system running even if theres trouble in yaml town
 LOCAL_AUDIO_PATH = config.get("SSD_DIR", '2024_descent') # TODO: make this pi relevant
 SAMPLE_EVERY_X_FILES = config.get("SAMPLE_EVERY_X_FILES", 4) # Sample every Xth file
-NUMBER_OF_SAMPLES = config.get("FKW_SAMPLES", 30) # Sample X total files
 
 # Database
 data_base_directory = config.get("DATABASE_DIR", "database")
