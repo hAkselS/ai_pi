@@ -88,7 +88,6 @@ def set_pi_datetime(date_string):
     formatted_time = dt.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
     # Save date into config.yaml (for now) 
-    # TODO: think of a better place to store this
     with open(CONFIG_PATH, "r") as config_file:
         config = yaml.safe_load(config_file) or {}
     

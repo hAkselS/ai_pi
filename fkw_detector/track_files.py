@@ -56,16 +56,13 @@ try:
     with open(CONFIG_PATH, "r") as config_file:
         config = yaml.safe_load(config_file) or {}
 except (FileNotFoundError, PermissionError):
-    print("ERROR: sch: YAML failed to open for initial configs")
+    print("ERROR: tf: YAML failed to open for initial configs")
     config = {}  # File couldn't be opened, fall back to empty dict
 
 
 # # .get() keeps the system running even if theres trouble in yaml town
 LOCAL_AUDIO_PATH = config.get("SSD_DIR", '2024_descent') # TODO: make this pi relevant
 SAMPLE_EVERY_X_FILES = config.get("SAMPLE_EVERY_X_FILES", 4) # Sample every Xth file
-NUMBER_OF_SAMPLES = config.get("FKW_SAMPLES", 30) # Sample X total files
-OLDEST_SAMPLE_IN_DAYS = config.get("OLDEST_SAMPLE_IN_DAYS", 3) # Don't sample files older than X days # TODO: not implemented yet
-
 
 # Database
 data_base_directory = config.get("DATABASE_DIR", "database")
@@ -73,7 +70,6 @@ data_base_file = config.get("DATABASE_FILE", "file_tracker.db")
 DB_DIR = os.path.join(project_root, data_base_directory)
 DATABASE_PATH = os.path.join(DB_DIR, data_base_file)
 # ==================================================================================
-
 
 
 # ============= Helper Functions ==============
@@ -103,7 +99,6 @@ def list_audio_files(date_dir_path, date_dir=None):
     return sorted(files)
 
 # ============================== Database Functions ================================
-
 def init_db(conn):
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=FULL")
@@ -129,9 +124,14 @@ def init_db(conn):
 
 
 def find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_every_n=SAMPLE_EVERY_X_FILES):
-    """Scan every date folder, insert files not yet in the DB, flag every Nth for sampling."""
-    conn = sqlite3.connect(db_path)
+    """Scan every date folder, insert files not yet in the DB, flag every Nth for sampling.
+
+    Returns True if the scan and indexing completed successfully (including the
+    case where there were no new files), False if an error occurred.
+    """
+    conn = None
     try:
+        conn = sqlite3.connect(db_path)
         init_db(conn)
 
         existing = {row[0] for row in conn.execute("SELECT file_name_and_path FROM files")}
@@ -142,7 +142,7 @@ def find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_ev
         skipped = 0
 
         date_dirs = list_date_dirs(audio_root)
-        
+
         for date_dir in date_dirs:
             date_dir_path = os.path.join(audio_root, date_dir)
             for file_name in list_audio_files(date_dir_path):
@@ -168,16 +168,16 @@ def find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_ev
 
         # --- Summary warnings (one line each) ---
         if out_of_order:
-            print(f"WARNING: {len(out_of_order)} new file(s) sort before already-indexed files "
+            print(f"WARNING: tf: {len(out_of_order)} new file(s) sort before already-indexed files "
                   f"(out-of-order arrival, e.g. {min(out_of_order)}); "
                   f"sampling selection may be uneven.")
         if skipped:
-            print(f"WARNING: skipped {skipped} file(s) with malformed names, invalid timestamps, "
+            print(f"WARNING: tf: skipped {skipped} file(s) with malformed names, invalid timestamps, "
                   f"or a date that doesn't match their folder.")
 
         if not new_files:
-            print("No new files to index.")
-            return
+            print("tf: No new files to index.")
+            return True
 
         now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         with conn:
@@ -198,10 +198,17 @@ def find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_ev
             conn.execute("UPDATE meta SET value=? WHERE key='sample_counter'", (counter,))
 
         n_selected = sum(r[3] for r in rows)
-        print(f"Indexed {len(rows)} new files ({n_selected} selected for sampling).")
-    finally:
-        conn.close()
+        print(f'\n========================================================================================')
+        print(f"tf: Indexed {len(rows)} new files ({n_selected} selected for sampling).")
+        print(f'========================================================================================\n')
+        return True
 
+    except (sqlite3.Error, OSError) as e:
+        print(f"ERROR: tf: failed to index files: {e}")
+        return False
+    finally:
+        if conn is not None:
+            conn.close()
 
    
 # ------------------------------ Debugging / Testing -------------------------------
@@ -231,13 +238,13 @@ def show_db(db_path=DATABASE_PATH, start=0, end=None, only_selected=False, only_
                 "SELECT value FROM meta WHERE key='sample_counter'"
             ).fetchone()
         except sqlite3.OperationalError as e:
-            print(f"DEBUG: could not read database ({e}). Has init_db run?")
+            print(f"DEBUG: tf: could not read database ({e}). Has init_db run?")
             return
 
         print(f"=== {db_path} ===")
-        print(f"total files: {total} | selected: {selected} | "
-              f"attempted: {attempted} | succeeded: {succeeded} | "
-              f"sample_counter: {counter[0] if counter else 'n/a'}")
+        print(f"tf: total files: {total} | selected: {selected} | "
+              f"tf:attempted: {attempted} | succeeded: {succeeded} | "
+              f"tf: sample_counter: {counter[0] if counter else 'n/a'}")
 
         where = []
         if only_selected:
@@ -255,7 +262,7 @@ def show_db(db_path=DATABASE_PATH, start=0, end=None, only_selected=False, only_
         limit = max(stop - start, 0)
 
         if limit == 0:
-            print(f"(no rows in range; {n_rows} row(s) match the filter)")
+            print(f"tf: (no rows in range; {n_rows} row(s) match the filter)")
             return
 
         df = pd.read_sql_query(
@@ -269,16 +276,14 @@ def show_db(db_path=DATABASE_PATH, start=0, end=None, only_selected=False, only_
         )
         df.index = range(start, start + len(df))  # show real row numbers
 
-        print(f"showing rows {start}..{start + len(df) - 1} of {n_rows}")
+        print(f"tf: showing rows {start}..{start + len(df) - 1} of {n_rows}")
         with pd.option_context("display.max_rows", None,
                                "display.max_columns", None,
                                "display.width", 200):
-            print(df.to_string())
+            print(f"tf: {df.to_string()}")
     finally:
         conn.close()
-
 # ==================================================================================
-
 
 
 def main():
@@ -288,8 +293,10 @@ def main():
         init_db(conn)
     finally:
         conn.close()
-    find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_every_n=SAMPLE_EVERY_X_FILES)
 
+    status = find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_every_n=SAMPLE_EVERY_X_FILES)
+
+    return status 
 
 if __name__ == "__main__":
     main()
