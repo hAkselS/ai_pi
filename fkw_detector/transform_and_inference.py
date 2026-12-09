@@ -159,14 +159,12 @@ def process_audio_and_inference(db_path, audio_root, model_path,
             return False, f'FKW_SAMPLES must be a whole number >= 1, got {number_of_samples!r}'
         rel_paths = rel_paths[0:number_of_samples]
 
-        ### DEBUG 
-        print(f'ti: Number of samples after filtering = {len(rel_paths)}')
-
         # --- Start sampling and updating the database --- 
-        print(f'\n+++++++++++++++++++++++++++')
+        print(f'\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++')
         print(f'ti: Starting to sample [{len(rel_paths)}] dat files')
         print(f'ti: Max number of samples = [{number_of_samples}], oldest sample is [{oldest_sample_in_days}] days old, mission mode is [{mission_mode}]')
-        print(f'+++++++++++++++++++++++++++\n')
+        print(f'++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n')
+    
         for rel_path in rel_paths:
             # Mark as attempted first, so a file that crashes the script is not retried forever
             conn.execute(
@@ -214,10 +212,10 @@ def process_audio_and_inference(db_path, audio_root, model_path,
             print(f'ti: processed {rel_path}\n')
     finally:
         conn.close()
-    print(f'\n+++++++++++++++++++++++++++')
+    print(f'\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++')
     print(f'ti: Successfully analyzed {files_succeeded} out of {files_succeeded + files_failed} dat files '
           f'({files_failed} failed)')
-    print(f'+++++++++++++++++++++++++++\n')
+    print(f'++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n')
 
     print(f'pr: {packetize_message}')
 
@@ -242,6 +240,7 @@ def main():
     )
 
     # print(f'ti: {message}')
+    return status, message
 
 if __name__ == "__main__":
     main()

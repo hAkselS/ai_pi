@@ -126,9 +126,14 @@ def init_db(conn):
 
 
 def find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_every_n=SAMPLE_EVERY_X_FILES):
-    """Scan every date folder, insert files not yet in the DB, flag every Nth for sampling."""
-    conn = sqlite3.connect(db_path)
+    """Scan every date folder, insert files not yet in the DB, flag every Nth for sampling.
+
+    Returns True if the scan and indexing completed successfully (including the
+    case where there were no new files), False if an error occurred.
+    """
+    conn = None
     try:
+        conn = sqlite3.connect(db_path)
         init_db(conn)
 
         existing = {row[0] for row in conn.execute("SELECT file_name_and_path FROM files")}
@@ -139,7 +144,7 @@ def find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_ev
         skipped = 0
 
         date_dirs = list_date_dirs(audio_root)
-        
+
         for date_dir in date_dirs:
             date_dir_path = os.path.join(audio_root, date_dir)
             for file_name in list_audio_files(date_dir_path):
@@ -174,7 +179,7 @@ def find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_ev
 
         if not new_files:
             print("tf: No new files to index.")
-            return
+            return True
 
         now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         with conn:
@@ -195,10 +200,17 @@ def find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_ev
             conn.execute("UPDATE meta SET value=? WHERE key='sample_counter'", (counter,))
 
         n_selected = sum(r[3] for r in rows)
+        print(f'\n========================================================================================')
         print(f"tf: Indexed {len(rows)} new files ({n_selected} selected for sampling).")
-    finally:
-        conn.close()
+        print(f'========================================================================================\n')
+        return True
 
+    except (sqlite3.Error, OSError) as e:
+        print(f"ERROR: tf: failed to index files: {e}")
+        return False
+    finally:
+        if conn is not None:
+            conn.close()
 
    
 # ------------------------------ Debugging / Testing -------------------------------
@@ -273,6 +285,7 @@ def show_db(db_path=DATABASE_PATH, start=0, end=None, only_selected=False, only_
             print(f"tf: {df.to_string()}")
     finally:
         conn.close()
+
 
 # ==================================================================================
 
