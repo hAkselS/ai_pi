@@ -72,7 +72,6 @@ DATABASE_PATH = os.path.join(DB_DIR, data_base_file)
 # ==================================================================================
 
 
-
 # ============= Helper Functions ==============
 def list_date_dirs(audio_root):
     """Return sorted names of subdirectories that look like YYMMDD."""
@@ -100,7 +99,6 @@ def list_audio_files(date_dir_path, date_dir=None):
     return sorted(files)
 
 # ============================== Database Functions ================================
-
 def init_db(conn):
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=FULL")
@@ -285,10 +283,7 @@ def show_db(db_path=DATABASE_PATH, start=0, end=None, only_selected=False, only_
             print(f"tf: {df.to_string()}")
     finally:
         conn.close()
-
-
 # ==================================================================================
-
 
 
 def main():
