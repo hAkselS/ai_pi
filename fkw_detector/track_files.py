@@ -298,8 +298,10 @@ def main():
         init_db(conn)
     finally:
         conn.close()
-    find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_every_n=SAMPLE_EVERY_X_FILES)
 
+    status = find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_every_n=SAMPLE_EVERY_X_FILES)
+
+    return status 
 
 if __name__ == "__main__":
     main()
