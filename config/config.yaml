@@ -1,5 +1,5 @@
-WISPR3_DATA_DIR: FKW_detector/2024_descent
-SSD_DIR: 2024_descent
+WISPR3_DATA_DIR: 2024_descent
+SSD_DIR: test_descent
 DIVE_CLIMB: a
 DATE_TIME: '2024-09-30 23:59:59'
 SERIAL_PORT: /dev/ttys001
