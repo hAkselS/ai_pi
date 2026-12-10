@@ -44,9 +44,8 @@ except (FileNotFoundError, PermissionError):
     config = {}  # File couldn't be opened, fall back to empty dict
 
 
-LOCAL_AUDIO_PATH = config.get("SSD_DIR", '2024_descent') # TODO: make this pi relevant (Must be explicit!) 
-WISPR3_DATA_DIR = config.get("WISPR3_DATA_DIR", 'wispr_sd')
-MISSION_MODE = config.get("MISSION_MODE", "True") # TODO: True will mean to skip copying entirely
+LOCAL_AUDIO_PATH = config.get("SSD_DIR") 
+WISPR3_DATA_DIR = config.get("WISPR3_DATA_DIR")
 
 # ==============================================================================
 
@@ -178,8 +177,8 @@ def copy_to_pi():
             "-ahv",
             "--update",
             "--stats",
-            path_to_wispr3_data,
-            f"{path_to_ssd}/WISPR_data/" 
+            os.path.join(path_to_wispr3_data, ""), # Adds a trailing slash to prevent copying "WISPR_SD_1" along with data
+            path_to_ssd 
             ] 
 
     # Exit codes we treat as "good enough".
