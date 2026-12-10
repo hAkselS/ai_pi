@@ -206,6 +206,7 @@ def process_audio_and_inference(db_path, audio_root, model_path,
 
             # Packetize results
             packetize_status, packetize_message, packetize_output = packetize_results.packetize_inference_outputs(detections_csv)
+            # print(f"DEBUG -> {packetize_status, packetize_message, packetize_output}")
             if not packetize_status:
                 print(f'ti: packetize failed after {rel_path}: {packetize_message}\n')
 
@@ -220,14 +221,14 @@ def process_audio_and_inference(db_path, audio_root, model_path,
     print(f'pr: {packetize_message}')
 
     # TODO: make this message more meaningful
-    return True, f'ti: Successfully analyzed {files_succeeded} out of {files_succeeded + files_failed} dat files '
+    return True, f'ti: Successfully analyzed {files_succeeded} out of {files_succeeded + files_failed} dat files', packetize_output
 
 
 def main():
 
     RUN_NAME = to_wispr_format_string(DATE_TIME)
 
-    status, message = process_audio_and_inference(
+    status, message, path_to_packet = process_audio_and_inference(
         db_path=DATABASE_PATH,
         audio_root=LOCAL_AUDIO_PATH,
         model_path=MODEL_PATH,
@@ -240,7 +241,7 @@ def main():
     )
 
     # print(f'ti: {message}')
-    return status, message
+    return status, message, path_to_packet
 
 if __name__ == "__main__":
     main()

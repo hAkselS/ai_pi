@@ -232,7 +232,7 @@ def main():
 
     print(f"ctp: {message}")
 
-    return status
+    return status, message
 
 # Main function for testing    
 if __name__ == '__main__': 
