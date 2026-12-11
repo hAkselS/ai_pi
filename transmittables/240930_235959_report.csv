@@ -1,0 +1,6 @@
+date_time=2024-09-30 23:59:59, dive_climb=a
+confidence_threshold=0.3, sample_every_x_files=2, number_of_samples=30, oldest_sample_in_days=3
+Total bytes sent: 982, Total time: 0.03 seconds
+start_time,detections
+2024-09-30 01:50:48,2
+2024-09-30 00:01:05,1
