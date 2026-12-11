@@ -64,7 +64,7 @@ def perform_inference(input_files, model_path, confidence_threshold, output_file
         except Exception as e:
             return False, f"Failed to load model: {str(e)}"
 
-        print(f"inf: CONFIDENCE THRESHOLD IS [{confidence_threshold}]")
+        # print(f"DEBUG inf: CONFIDENCE THRESHOLD IS [{confidence_threshold}]")
 
         total_detections = 0
         

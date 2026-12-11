@@ -158,8 +158,7 @@ def process_audio_and_inference(db_path, audio_root, model_path,
         # --- Only sample X number of files (param stored in config.yaml) ---
         if type(number_of_samples) is not int or number_of_samples < 0:
             print(f"ti: NUMBER_OF_SAMPLES must be a whole number >= 1, got {number_of_samples!r}")
-            packetize_status, packetize_message, packetize_output_path = packetize_results.packetize_inference_outputs(detections_csv)
-            return False, f'NUMBER_OF_SAMPLES must be a whole number >= 1, got {number_of_samples!r}', packetize_output_path
+            return False, f'NUMBER_OF_SAMPLES must be a whole number >= 1, got {number_of_samples!r}', None
         
         rel_paths = rel_paths[0:number_of_samples]
 
@@ -167,9 +166,8 @@ def process_audio_and_inference(db_path, audio_root, model_path,
         if len(rel_paths) < 1:
             print(f"++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")   
             print("ti: No files to analyze")
-            print(f"++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n")
-            packetize_status, packetize_message, packetize_output_path = packetize_results.packetize_inference_outputs(detections_csv)
-            return True, "No files to analyze", packetize_output_path        # TODO: check this for correctness!!!!!
+            print(f"++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n")     
+            return True, "No files to analyze", None 
 
         # --- Start sampling and updating the database --- 
         print(f'\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++')

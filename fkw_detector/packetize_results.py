@@ -17,7 +17,7 @@ import os
 from datetime import datetime, timedelta
 
 def packetize_inference_outputs(input_csv):
-    print(f'DEBUG inf: received [{input_csv}] as input csv')
+    print(f'DEBUG pr: received [{input_csv}] as input csv')
 
     # Find the name of the existing file 
     base_name = os.path.basename(input_csv)
