@@ -17,6 +17,8 @@ import os
 from datetime import datetime, timedelta
 
 def packetize_inference_outputs(input_csv):
+    print(f'DEBUG inf: received [{input_csv}] as input csv')
+
     # Find the name of the existing file 
     base_name = os.path.basename(input_csv)
     # Remove 'detection' from the base name, add 'packetized'
@@ -70,7 +72,7 @@ def packetize_inference_outputs(input_csv):
     
 
 def main():
-   print(f"ti: PLEASE DO NOT RUN THIS SCRIPT BY ITSELF, RUN <python3 sys_control/main.py> INSTEAD, EXITING...")
+   print(f"ti: PLEASE DO NOT RUN THIS SCRIPT BY ITSELF, EXITING...")
    import sys
    sys.exit(1)
 

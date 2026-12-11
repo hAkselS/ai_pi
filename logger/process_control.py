@@ -34,7 +34,7 @@ def insert_extra_info():
 def main():
     '''Run all the essential parts of the FKW detector!'''
 
-    print(f'pc: Memory sync and analyzation is progress!\n')
+    print(f'pc: False Killer Whale Detector has been activated!\n')
 
     # --- Sync memory from WISPR to Pi --- 
     ctp_status, ctp_message = copy_to_pi.main()
@@ -51,6 +51,7 @@ def main():
     if not ti_status == True:
         print(f"pc: transform and inference returned bad status: {ti_status}")
 
+    print(f'pc: packetized_output = {path_to_packet}')
     print(f'\npc: Finished all processes. Mission Complete!')
 
 if __name__ == "__main__":

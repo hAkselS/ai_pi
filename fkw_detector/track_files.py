@@ -176,7 +176,9 @@ def find_all_files(audio_root=LOCAL_AUDIO_PATH, db_path=DATABASE_PATH, sample_ev
                   f"or a date that doesn't match their folder.")
 
         if not new_files:
+            print(f"\n============================================================")
             print("tf: No new files to index.")
+            print(f"============================================================\n")
             return True
 
         now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")

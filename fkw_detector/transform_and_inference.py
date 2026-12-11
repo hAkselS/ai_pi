@@ -56,6 +56,7 @@ DATE_TIME = config.get("DATE_TIME") # Date time of the start of the dive set by 
 SAMPLE_EVERY_X_FILES = config.get("SAMPLE_EVERY_X_FILES", 4) # Sample every Xth file
 NUMBER_OF_SAMPLES = config.get("NUMBER_OF_SAMPLES", 30) # Sample X total files
 OLDEST_SAMPLE_IN_DAYS = config.get("OLDEST_SAMPLE_IN_DAYS", 3) # Don't sample files older than X days # TODO: not implemented yet
+CONFIDENCE_THRESHOLD = config.get("CONFIDENCE_THRESHOLD")
 MISSION_MODE = config.get("MISSION_MODE", "True") # True means apply the oldest sample in days filter, otherwise sample all
 
 # Database
@@ -155,16 +156,27 @@ def process_audio_and_inference(db_path, audio_root, model_path,
                 return False, f'Mission mode config error: {e}'
 
         # --- Only sample X number of files (param stored in config.yaml) ---
-        if type(number_of_samples) is not int or number_of_samples < 1:
-            return False, f'FKW_SAMPLES must be a whole number >= 1, got {number_of_samples!r}'
+        if type(number_of_samples) is not int or number_of_samples < 0:
+            print(f"ti: NUMBER_OF_SAMPLES must be a whole number >= 1, got {number_of_samples!r}")
+            packetize_status, packetize_message, packetize_output_path = packetize_results.packetize_inference_outputs(detections_csv)
+            return False, f'NUMBER_OF_SAMPLES must be a whole number >= 1, got {number_of_samples!r}', packetize_output_path
+        
         rel_paths = rel_paths[0:number_of_samples]
+
+        # --- Handle case with no files to analyze ---
+        if len(rel_paths) < 1:
+            print(f"++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")   
+            print("ti: No files to analyze")
+            print(f"++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n")
+            packetize_status, packetize_message, packetize_output_path = packetize_results.packetize_inference_outputs(detections_csv)
+            return True, "No files to analyze", packetize_output_path        # TODO: check this for correctness!!!!!
 
         # --- Start sampling and updating the database --- 
         print(f'\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++')
         print(f'ti: Starting to sample [{len(rel_paths)}] dat files')
         print(f'ti: Max number of samples = [{number_of_samples}], oldest sample is [{oldest_sample_in_days}] days old, mission mode is [{mission_mode}]')
         print(f'++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n')
-    
+        
         for rel_path in rel_paths:
             # Mark as attempted first, so a file that crashes the script is not retried forever
             conn.execute(
@@ -205,7 +217,7 @@ def process_audio_and_inference(db_path, audio_root, model_path,
             spectrograms_processed += 2  # Two spectrograms processed every time the inference status returns True
 
             # Packetize results
-            packetize_status, packetize_message, packetize_output = packetize_results.packetize_inference_outputs(detections_csv)
+            packetize_status, packetize_message, packetize_output_path = packetize_results.packetize_inference_outputs(detections_csv)
             # print(f"DEBUG -> {packetize_status, packetize_message, packetize_output}")
             if not packetize_status:
                 print(f'ti: packetize failed after {rel_path}: {packetize_message}\n')
@@ -218,11 +230,9 @@ def process_audio_and_inference(db_path, audio_root, model_path,
           f'({files_failed} failed)')
     print(f'++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n')
 
-    print(f'pr: {packetize_message}')
+    print(f'ti: {packetize_message}')
 
-    # TODO: make this message more meaningful
-    return True, f'ti: Successfully analyzed {files_succeeded} out of {files_succeeded + files_failed} dat files', packetize_output
-
+    return True, f'ti: Successfully analyzed {files_succeeded} out of {files_succeeded + files_failed} dat files', packetize_output_path
 
 def main():
 
@@ -232,7 +242,7 @@ def main():
         db_path=DATABASE_PATH,
         audio_root=LOCAL_AUDIO_PATH,
         model_path=MODEL_PATH,
-        confidence_threshold=0.25,
+        confidence_threshold=CONFIDENCE_THRESHOLD,
         mission_mode=MISSION_MODE,
         date_time=DATE_TIME,
         oldest_sample_in_days=OLDEST_SAMPLE_IN_DAYS,
