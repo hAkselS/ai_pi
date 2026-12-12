@@ -51,7 +51,7 @@ except (FileNotFoundError, PermissionError):
 
 
 # # .get() keeps the system running even if theres trouble in yaml town
-LOCAL_AUDIO_PATH = config.get("SSD_DIR", '2024_descent') # TODO: make this pi relevant (Must be explicit!) 
+LOCAL_AUDIO_PATH = config.get("SSD_DIR")  
 DATE_TIME = config.get("DATE_TIME") # Date time of the start of the dive set by serial command handler. 
 SAMPLE_EVERY_X_FILES = config.get("SAMPLE_EVERY_X_FILES", 4) # Sample every Xth file
 NUMBER_OF_SAMPLES = config.get("NUMBER_OF_SAMPLES", 30) # Sample X total files
