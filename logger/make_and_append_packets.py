@@ -91,6 +91,9 @@ def append_line(text, path=this_run_packet):
         Append one line of text to the packet, e.g.
         append_line("ctp: Total bytes sent: 982, Total time: 0.03 seconds")
     '''
+    if text is None:
+            print("WARNING: map: append line received none")
+            return
     text = str(text).replace("\r", " ").replace("\n", " ").strip()
     with open(path, "a") as f:
         f.write(text + "\n")
@@ -100,7 +103,16 @@ def append_csv(csv_path, path=this_run_packet):
     '''
         Append the full contents of a CSV file (header included) to the packet, e.g.
         append_csv("data_products/packets/240930_235959_detections.csv")
+        Prints a warning and returns if csv_path is None or doesn't exist.
     '''
+    if csv_path is None:
+        print("WARNING: map: append_csv received None, nothing appended")
+        return
+
+    if not os.path.isfile(csv_path):
+        print(f"WARNING: map: append_csv could not find '{csv_path}', nothing appended")
+        return
+
     with open(csv_path, "r") as src:
         content = src.read()
 

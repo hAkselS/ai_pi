@@ -21,19 +21,6 @@ from datetime import datetime
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.append(project_root)
 
-###################################################################
-# CONFIGURATION DEFAULTS
-# CONFIG_PATH = os.path.join(project_root, "config/config.yaml") 
-
-# try:
-#     with open(CONFIG_PATH, "r") as config_file:
-#         config = yaml.safe_load(config_file) or {}
-# except (FileNotFoundError, PermissionError):
-#     print("ERROR: sch: YAML failed to open for initial configs")
-#     config = {}  # File couldn't be opened, fall back to empty dict
-
-# CONFIDENCE_THRESHOLD = config.get("CONFIDENCE_THRESHOLD")                       # Minimum confidence for detections
-###################################################################
 
 def perform_inference(input_files, model_path, confidence_threshold, output_file_name_and_path):
     """

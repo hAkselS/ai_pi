@@ -40,7 +40,6 @@ def main():
     ctp_status, ctp_message = copy_to_pi.main()
     if not ctp_status ==  True:
         print(f"pc: copy to pi returned bad status: {ctp_status}")
-
     # Append memory data into the Transmittable Mission Report (TMR)
     map.append_line(ctp_message)
 
@@ -53,12 +52,11 @@ def main():
     ti_status, ti_message, path_to_packet = transform_and_inference.main()
     if not ti_status == True:
         print(f"pc: transform and inference returned bad status: {ti_status}")
-
     # Append detections to the TMR
-
     map.append_csv(path_to_packet)
 
     print(f'\npc: Finished all processes. Mission Complete!')
+    print(f"##########################################################")
 
 if __name__ == "__main__":
     main()
