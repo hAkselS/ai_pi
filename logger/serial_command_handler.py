@@ -36,6 +36,8 @@ import yaml
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.append(project_root)
 
+import logger.transmit_tracker as tt 
+
 # ==============================================================================
 # --- Configuration Defaults ---
 CONFIG_PATH = 'config/config.yaml'
@@ -151,39 +153,73 @@ def handle_start(cmd):
 
     return True
 
-def send_report_to_glider(ser):
-    ''' Send the latest (unsent) transmittables/ report to the glider.
-        Returns True if the report was sent, False otherwise. '''
+NO_REPORT_MESSAGE = "sch: No new transmittables"
+REPORT_ERROR_MESSAGE = "sch: Transmittables unavailable"
+PROMPT_ATTEMPTS = 3
 
+def send_prompt(ser):
+    '''
+        Send the prompt to the glider. Retries a few times, because the glider
+        hangs without it. Returns True if the prompt was written and flushed.
+    '''
+    for attempt in range(1, PROMPT_ATTEMPTS + 1):
+        try:
+            ser.write(f"\r\n{PROMPT}".encode('utf-8'))
+            ser.flush()
+            return True
+        except Exception as e:
+            print(f"ERROR: sch: prompt send attempt {attempt}/{PROMPT_ATTEMPTS} failed: {e}")
+            time.sleep(0.2)
+    return False
+
+def send_report_to_glider(ser):
+    '''
+        Send the newest unsent transmittables/ report, then the prompt.
+        The prompt is sent no matter what happens before it.
+        Returns True if the prompt went out, False if it could not be sent.
+    '''
     print("sch: send_report_to_glider has been called")
 
-    # TODO: 
-    # Create a method that returns the latest file 
-    print("ERROR, THIS FUNCTION IS NOT COMPLETE!!!")
-    latest_file = 'blob'
-
-    # Read and send file contents
+    # --- 1. Decide what to send ---
+    report_path = None
     try:
-        with open(latest_file, 'r') as f:
-            file_contents = f.read()
-
-        # Send CSV data
-        ser.write(file_contents.encode('utf-8'))
-
-        # Ensure a terminator sequence precedes the prompt if the file doesn't end with a newline
-        if not file_contents.endswith('\n') and not file_contents.endswith('\r'):
-            ser.write(b'\n')
-
-        # Send the PROMPT string
-        ser.write(f"\r\n{PROMPT}".encode('utf-8'))
-        ser.flush()
-
-        print("sch: FKW results and prompt successfully sent over serial.")
-        return True                      # <-- NEW
-
+        report_path = tt.get_latest_unsent_path()
+        if report_path is None:
+            print("WARNING: sch: no unsent reports in transmittables/")
+            body = NO_REPORT_MESSAGE
+        else:
+            with open(report_path, 'r') as f:
+                body = f.read()
     except Exception as e:
-        print(f"ERROR: sch: Error reading or transmitting file: {e}")
-        return False                     # <-- NEW
+        print(f"ERROR: sch: could not load a report: {e}")
+        report_path = None            # nothing real was sent, so don't mark it
+        body = REPORT_ERROR_MESSAGE
+
+    # --- 2. Send the body ---
+    body_sent = False
+    try:
+        ser.write(body.encode('utf-8'))
+        if not body.endswith('\n') and not body.endswith('\r'):
+            ser.write(b'\n')
+        body_sent = True
+    except Exception as e:
+        print(f"ERROR: sch: failed writing report body: {e}")
+
+    # --- 3. Always send the prompt ---
+    prompt_sent = send_prompt(ser)
+
+    # --- 4. Bookkeeping: the data is already out, so a DB failure can't undo it ---
+    if report_path is not None and body_sent:
+        try:
+            tt.mark_transmitted(report_path)
+        except Exception as e:
+            print(f"ERROR: sch: sent {report_path} but could not mark it transmitted: {e}")
+
+    if prompt_sent:
+        print("sch: report and prompt sent over serial.")
+    else:
+        print("ERROR: sch: prompt could not be sent!")
+    return prompt_sent             
 
 # ==============================================================================
 # --- Process Control Helpers ---

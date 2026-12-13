@@ -55,7 +55,7 @@ SAMPLE_EVERY_X_FILES = config.get("SAMPLE_EVERY_X_FILES", 4) # Sample every Xth 
 NUMBER_OF_SAMPLES = config.get("NUMBER_OF_SAMPLES", 30) # Sample X total files
 OLDEST_SAMPLE_IN_DAYS = config.get("OLDEST_SAMPLE_IN_DAYS", 3) # Don't sample files older than X days # TODO: not implemented yet
 
-transmittables_directory_path = os.path.join(project_root,"transmittables")
+transmittables_directory_path = os.path.join(project_root,"transmittables") # TODO: migrate to config (here and transmit tracker)
 wispr_style_time_stamp = datetime.strptime(DATE_TIME, "%Y-%m-%d %H:%M:%S").strftime("%y%m%d_%H%M%S")
 
 this_run_packet = os.path.join(transmittables_directory_path, wispr_style_time_stamp + "_report.csv")
