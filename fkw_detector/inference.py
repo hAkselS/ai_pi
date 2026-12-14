@@ -14,10 +14,10 @@ Usage:  Do not run this program directly. Call from system_control/transform_and
 from ultralytics import YOLO
 import os
 import sys
-import yaml
 import pandas as pd 
 from datetime import datetime
 
+# Add the project root
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.append(project_root)
 

@@ -3,7 +3,7 @@ File:   serial_command_handler.py
 
 Spec:   This script listens for the start and download commands from the glider.
         Only one command will come in on each power cycle for the pi. That is,
-        the glider will power cycle the pi before asking for download or start. 
+        the glider will power cycle the pi before asking for a second download or start. 
 
 I/O:    This program listens on a serial port (default: /dev/ttyXXX) for commands from the Seaglider.
         This program outputs the results of the most recent dive to the Seaglider through serial (or ymodem TBD).
@@ -22,7 +22,6 @@ ID:     sch
 Usage:  <python3 pi_logger/serial_command_handler.py>
 '''
 
-# TODO: Update this to avoid subprocess calls.
 
 import subprocess
 import time
@@ -32,7 +31,7 @@ import serial
 from datetime import datetime, timezone
 import yaml
 
-# Add project root 
+# --- Add project root ---
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.append(project_root)
 
@@ -47,7 +46,7 @@ try:
     with open(CONFIG_PATH, "r") as config_file:
         config = yaml.safe_load(config_file) or {}
 except (FileNotFoundError, PermissionError):
-    print("ERROR: tf: YAML failed to open for initial configs")
+    print("ERROR: sch: YAML failed to open for initial configs")
     config = {}  # File couldn't be opened, fall back to empty dict
 
 SERIAL_PORT = config.get("SERIAL_PORT", '/dev/ttys001')
@@ -252,7 +251,7 @@ def run_serial_handler():
         sys.exit(1)
 
     buffer = ""
-    task_done = False                    # Only allows one successful start or download! 
+    task_status = False                    # Only allows one successful start or download! 
 
     while True:
         # 1. Read available incoming bytes and append to the buffer
@@ -271,18 +270,20 @@ def run_serial_handler():
                     continue             # Ignore empty lines
 
                 # NEW: once a task has succeeded, ignore everything else
-                if task_done:
+                if task_status:
                     print(f"WARNING: sch: task already completed this power cycle, ignoring [{cmd}]")
                     continue
 
                 print(f"sch: Processing complete command -> [{cmd}]")
 
                 if cmd.startswith('start'):
-                    task_done = handle_start(cmd)            # True only on full success
+                    task_status = handle_start(cmd)            # True only on full success
 
                 elif 'download' in cmd:
+                    print("##########################################################")
                     print(f"sch: download case received -> [{cmd}]")
-                    task_done = send_report_to_glider(ser)   # True only if the send succeeded
+                    task_status = send_report_to_glider(ser)   # True only if the send succeeded
+                    print('##########################################################')
 
         # Small sleep to prevent aggressive CPU spinning when idle
         time.sleep(0.05)

@@ -23,7 +23,7 @@ import yaml
 import re
 from datetime import datetime, timedelta
 
-# Add project root to sys.path so audio_transform can be imported
+# Add project root
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.append(project_root)
 
@@ -41,7 +41,6 @@ CONFIG_PATH = os.path.join(project_root, "config/config.yaml")
 
 
 # --- YAML Configuration Defaults ---
-# TODO: verify this on the Pi
 try:
     with open(CONFIG_PATH, "r") as config_file:
         config = yaml.safe_load(config_file) or {}
