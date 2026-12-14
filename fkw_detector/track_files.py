@@ -32,17 +32,14 @@ import sqlite3
 import re
 from datetime import datetime, timezone
 
-# Add project root to sys.path so audio_transform can be imported
+# Add project root 
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.append(project_root)
 
 
 # ==================================================================================
 # --- Configuration Defaults ---
-LOGS_DIR = project_root + "/analyst_logs"           # Directory where daily CSVs will be saved
-SAMPLING_RATE = 3                                   # Pick 1 in every N files (e.g., 3)
 CONFIG_PATH = "config/config.yaml"
-
 
 # ------------------- Regex Patterns for Database ----------------------------------
 # Find all the files of the form [/WISPR_260930_123456.dat] and all [/260929/] folders
@@ -66,7 +63,7 @@ SAMPLE_EVERY_X_FILES = config.get("SAMPLE_EVERY_X_FILES", 4) # Sample every Xth 
 
 # Database
 data_base_directory = config.get("DATABASE_DIR", "database")
-data_base_file = config.get("DATABASE_FILE", "file_tracker.db")
+data_base_file = config.get("DATABASE_FILE")
 DB_DIR = os.path.join(project_root, data_base_directory)
 DATABASE_PATH = os.path.join(DB_DIR, data_base_file)
 # ==================================================================================

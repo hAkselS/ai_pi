@@ -23,7 +23,7 @@ import yaml
 import re
 from datetime import datetime, timedelta
 
-# Add project root to sys.path so audio_transform can be imported
+# Add project root
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.append(project_root)
 
@@ -41,7 +41,6 @@ CONFIG_PATH = os.path.join(project_root, "config/config.yaml")
 
 
 # --- YAML Configuration Defaults ---
-# TODO: verify this on the Pi
 try:
     with open(CONFIG_PATH, "r") as config_file:
         config = yaml.safe_load(config_file) or {}
@@ -61,7 +60,7 @@ MISSION_MODE = config.get("MISSION_MODE", "True") # True means apply the oldest 
 
 # Database
 data_base_directory = config.get("DATABASE_DIR", "database")
-data_base_file = config.get("DATABASE_FILE", "file_tracker.db")
+data_base_file = config.get("DATABASE_FILE")
 DB_DIR = os.path.join(project_root, data_base_directory)
 DATABASE_PATH = os.path.join(DB_DIR, data_base_file)
 
