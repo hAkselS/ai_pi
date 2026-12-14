@@ -214,7 +214,7 @@ def copy_to_pi():
 
     # Build the return message.
     bytes_sent = parse_bytes_sent(result.stdout)
-    message = f"Total bytes sent: {bytes_sent}, Total time: {elapsed:.2f} seconds"
+    message = f"total bytes sent: {bytes_sent}, total time: {elapsed:.2f} seconds"
 
     if result.returncode in RSYNC_OK_CODES:
         if result.returncode == 24:
